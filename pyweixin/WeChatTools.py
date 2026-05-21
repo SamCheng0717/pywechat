@@ -1311,8 +1311,20 @@ class Navigator():
             search_result.click_input()
             session_list.wait(wait_for='ready',timeout=1)
             if is_contact:
-                friend_listitem=[listitem for listitem in session_list.children(control_type='ListItem') if listitem.is_selected()][0]
-                friend_listitem.double_click_input()
+                # 优先用 is_selected 找(原逻辑); 当主窗口已经显示该会话时
+                # is_selected 列表会为空,降级用 automation_id 精确匹配。
+                # automation_id 格式: session_item_<friend>, 稳定可靠。
+                target_listitem=None
+                selected_items=[listitem for listitem in session_list.children(control_type='ListItem') if listitem.is_selected()]
+                if selected_items:
+                    target_listitem=selected_items[0]
+                else:
+                    target_aid=f'session_item_{friend}'
+                    target_items=[listitem for listitem in session_list.children(control_type='ListItem') if listitem.automation_id()==target_aid]
+                    if target_items:
+                        target_listitem=target_items[0]
+                if target_listitem is not None:
+                    target_listitem.double_click_input()
             dialog_window=Tools.move_window_to_center(Window={'class_name':'mmui::ChatSingleWindow','title':f'{friend}'})
             if select:Tools.select_chatList(dialog_window)
             if window_minimize:
